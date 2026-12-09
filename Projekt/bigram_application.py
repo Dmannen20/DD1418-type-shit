@@ -70,7 +70,7 @@ class Application(object):
         try:
             with codecs.open(filename, 'r', 'utf-8') as f:
                 self.unique_words, self.total_words = map(int, f.readline().strip().split(' '))
-                # YOUR CODE HERE
+
                 for q in range(self.unique_words):
                     # jag tog bort map(float osv) för det blev konstigt senare
                     row = f.readline().strip().split(' ')
@@ -136,7 +136,7 @@ class Application(object):
         if not stripped_tokens:
             return []
 
-        # Kolla om er modellfil tränades med start- och slutmarkörer
+        # Kolla om modellfilen tränades med start och slutmarkörer
         use_start = "<s>" in self.index
         use_end = "</s>" in self.index
 
@@ -210,9 +210,6 @@ class Application(object):
 
 
 
-
-
-
 # Återställa tillbaka de stora bokstäverna som vi har tolowrat
 def match_case(original: str, restored: str) -> str:
     if original.isupper():
@@ -253,7 +250,7 @@ def main():
             mening = []
             spaces = []
             antal += 1
-            if antal == 30:
+            if antal == 30: 
                 break
 
 if __name__ == "__main__":
