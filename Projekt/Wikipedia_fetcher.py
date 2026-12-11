@@ -1,9 +1,9 @@
 from datasets import load_dataset
 
 TARGETS = [
-    ("train.txt", 26 * 1024 * 1024),  # 26 MB (80 %)
-    ("val.txt",    2 * 1024 * 1024),  #  2 MB (10 %)
-    ("test.txt",   2 * 1024 * 1024),  #  2 MB (10 %)
+    ("train.txt", 26 * 1024 * 1024),  # 26 MB 
+    ("val.txt",    2 * 1024 * 1024),  #  2 MB 
+    ("test.txt",   2 * 1024 * 1024),  #  2 MB 
 ]
 
 ds = load_dataset("wikimedia/wikipedia", "20231101.sv", split="train", streaming=True)

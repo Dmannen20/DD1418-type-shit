@@ -66,7 +66,7 @@ class ViterbiBigramDecoder(object):
 
         # Initialization
         self.backptr[0,:] = Key.START_END
-        self.v[0,:] = self.a[Key.START_END,:] + self.b[:,index[0]]
+        self.v[0,:] = self.a[Key.START_END,:] + self.b[index[0],:]
 
 
         # Induction step
@@ -121,8 +121,7 @@ class ViterbiBigramDecoder(object):
         # Vänder på strängen
         result_string = result_string[::-1]
 
-        # REPLACE THE LINE BELOW WITH YOUR CODE
-
+        print(self.backptr)
         return result_string
 
 

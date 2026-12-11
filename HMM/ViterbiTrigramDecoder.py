@@ -69,6 +69,7 @@ class ViterbiTrigramDecoder(object):
         # backpointer[tid, förraIndex, nuvarande]
         self.backptr[0,Key.START_END,:] = Key.START_END
         # b är fortfarande 2D
+        # i init behöver första tecknet ha 2 start/stop
         self.v[0,Key.START_END,:] = self.a[Key.START_END,Key.START_END,:] + self.b[:,index[0]]
 
 
@@ -81,8 +82,6 @@ class ViterbiTrigramDecoder(object):
             observed_index = index[t]
 
             for k in range(0,Key.NUMBER_OF_CHARS):
-                
-                
 
                 for j in range(0,Key.NUMBER_OF_CHARS):
                     max_viterbi = -float("inf") # potential smoothing needed??
@@ -91,7 +90,7 @@ class ViterbiTrigramDecoder(object):
                     for i in range(0,Key.NUMBER_OF_CHARS):
                         # let us check the previous "time"/"row" for the highest viterbi value
                         
-                        #implementerat enligt def. Var medveten om att ordningen vänds
+                        #implementerat enligt def. Var medveten om att ordningen vänds på betingad sannolikhet P(s|ab)
                         pot_max_viterbi = self.v[t-1, i,j] + self.a[i,j,k] + self.b[k,observed_index]
                         
 
@@ -100,7 +99,7 @@ class ViterbiTrigramDecoder(object):
                             best_i = i
 
                     self.v[t,j,k] = max_viterbi
-                    self.backptr[t,j,k] = best_i # iffy
+                    self.backptr[t,j,k] = best_i
 
         #Nu vill vi hitta sista riktiga bokstaven i strängen
         max_final_viterbi = -float("inf")
@@ -144,8 +143,6 @@ class ViterbiTrigramDecoder(object):
         result_string = "".join(result_list)
         # Vänder på strängen
         result_string = result_string[::-1]
-
-        # REPLACE THE LINE BELOW WITH YOUR CODE
 
         return result_string
 

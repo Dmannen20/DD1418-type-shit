@@ -1,7 +1,6 @@
 import argparse
 import os
 import re
-import time
 from collections import Counter, defaultdict
 
 from bigram_application import Application as BigramApplication, match_case
@@ -55,7 +54,6 @@ def restore_bigram(text, bigram_app):
     """Kör Bigram-Viterbi på hela texten med samma tokenisering som bigram_application.py."""
     pairs = TOKEN_WS_RE.findall(text)
     out_parts = []
-    restored_tokens = []
     mening = []
     spaces = []
 
@@ -69,7 +67,6 @@ def restore_bigram(text, bigram_app):
         ]
         for w, s in zip(restored, spaces):
             out_parts.append(w + s)
-            restored_tokens.append(w)
         mening.clear()
         spaces.clear()
 
@@ -80,11 +77,10 @@ def restore_bigram(text, bigram_app):
             flush()
     flush()
 
-    return "".join(out_parts), restored_tokens, pairs
+    return "".join(out_parts)
 
 
-
-def evaluate_prediction(name, gold_text, pred_text, train_vocab, elapsed=None, model_file=None, top_errors=15):
+def evaluate_prediction(name, gold_text, pred_text, train_vocab, model_file=None, top_errors=15):
     """Beräknar tecken-accuracy, ord-accuracy, IV/OOV, P/R/F1, förväxlingsmatriser och vanligaste fel."""
     gold_words = WORD_RE.findall(gold_text)
     pred_words = WORD_RE.findall(pred_text)
@@ -175,9 +171,6 @@ def evaluate_prediction(name, gold_text, pred_text, train_vocab, elapsed=None, m
     if model_file and os.path.exists(model_file):
         size_mb = os.path.getsize(model_file) / (1024 * 1024)
         print(f"Modellstorlek:     {size_mb:.2f} MB ({model_file})")
-    if elapsed is not None:
-        wps = len(gold_words) / elapsed if elapsed > 0 else 0
-        print(f"Prediktionstid:    {elapsed:.2f} s ({wps:,.0f} ord/s)")
 
     print("\n--- Tecken-accuracy (enbart a/ä/å och o/ö) ---")
     print(f"  Totalt (a/ä/å/o/ö): {pct(tot_ch_ok, tot_ch):6.2f}%  ({tot_ch_ok:,}/{tot_ch:,})")
@@ -229,34 +222,32 @@ def evaluate_prediction(name, gold_text, pred_text, train_vocab, elapsed=None, m
         "w_tot": pct(ambig_w_ok, ambig_w_tot),
         "w_iv": pct(iv_w_ok, iv_w_tot),
         "w_oov": pct(oov_w_ok, oov_w_tot),
-        "elapsed": elapsed,
     }
 
 
 def print_summary(results):
-    print("=" * 86)
+    print("=" * 78)
     print("SAMMANFATTNING (alla siffror i %)")
-    print("=" * 86)
+    print("=" * 78)
     header = (
         f"{'Modell':<28} {'Tecken':>7} {'a/ä/å':>7} {'o/ö':>7} "
-        f"{'Ord':>7} {'Ord IV':>8} {'Ord OOV':>8} {'Tid(s)':>7}"
+        f"{'Ord':>7} {'Ord IV':>8} {'Ord OOV':>8}"
     )
     print(header)
     print("-" * len(header))
     for r in results:
-        t_str = f"{r['elapsed']:.2f}" if r["elapsed"] is not None else "-"
         print(
             f"{r['name']:<28} "
             f"{r['ch_tot']:7.2f} {r['ch_a']:7.2f} {r['ch_o']:7.2f} "
-            f"{r['w_tot']:7.2f} {r['w_iv']:8.2f} {r['w_oov']:8.2f} {t_str:>7}"
+            f"{r['w_tot']:7.2f} {r['w_iv']:8.2f} {r['w_oov']:8.2f}"
         )
-    print("=" * 86)
+    print("=" * 78)
 
 
 def main():
     parser = argparse.ArgumentParser(description="Evaluate Swedish diacritic restoration models")
-    parser.add_argument("--gold", "-g", default="val.txt", help="facitfil (t.ex. val.txt eller test.txt)")
-    parser.add_argument("--stripped", "-s", default="val_stripped.txt", help="avprickad textfil")
+    parser.add_argument("--gold", "-g", default="test.txt", help="facitfil (t.ex. val.txt eller test.txt)")
+    parser.add_argument("--stripped", "-s", default="test_stripped.txt", help="avprickad textfil")
     parser.add_argument("--train", "-t", default="train.txt", help="träningsfil (för IV/OOV & unigram-baseline)")
     parser.add_argument("--bigram-model", "-b", default="bigram_probs.txt", help="bigram-modellfil")
     parser.add_argument("--char-model", "-c", default="char_model.txt", help="teckenmodellfil (.txt)")
@@ -281,65 +272,51 @@ def main():
             gold_text,
             stripped_text,
             train_vocab,
-            elapsed=0.0,
             top_errors=args.top_errors,
         )
     )
 
     # 2. Baseline 1: Ord-unigram
-    t0 = time.perf_counter()
     unigram_pred = restore_unigram(stripped_text, unigram_map)
-    t_uni = time.perf_counter() - t0
     results.append(
         evaluate_prediction(
             "Baseline 1 (ord-unigram)",
             gold_text,
             unigram_pred,
             train_vocab,
-            elapsed=t_uni,
             top_errors=args.top_errors,
         )
     )
 
     # 3. Bigram-Viterbi (HMM)
-    bigram_app = None
-    bigram_tokens = None
-    orig_pairs = None
     if args.bigram_model and os.path.exists(args.bigram_model):
         print(f"Laddar bigram-modell från {args.bigram_model}...")
         bigram_app = BigramApplication()
         if bigram_app.read_model(args.bigram_model):
-            t0 = time.perf_counter()
-            bigram_pred, bigram_tokens, orig_pairs = restore_bigram(stripped_text, bigram_app)
-            t_bi = time.perf_counter() - t0
+            bigram_pred = restore_bigram(stripped_text, bigram_app)
             results.append(
                 evaluate_prediction(
                     "Bigram-Viterbi (HMM)",
                     gold_text,
                     bigram_pred,
                     train_vocab,
-                    elapsed=t_bi,
                     model_file=args.bigram_model,
                     top_errors=args.top_errors,
                 )
             )
 
     # 4. Teckenmodellen (SGD)
-    char_pred = None
     if args.char_model and os.path.exists(args.char_model):
         print(f"Laddar teckenmodell från {args.char_model}...")
         char_app = CharApplication()
         char_app.read_model(args.char_model)
-        t0 = time.perf_counter()
         char_pred = char_app.restore_text(stripped_text)
-        t_char = time.perf_counter() - t0
         results.append(
             evaluate_prediction(
                 "Teckenmodell (SGD)",
                 gold_text,
                 char_pred,
                 train_vocab,
-                elapsed=t_char,
                 model_file=args.char_model,
                 top_errors=args.top_errors,
             )
